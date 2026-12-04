@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuenta confirmada · Marchante</title>
+<style>
+  :root { --ink:#2A1D16; --muted:#76665B; --bg:#FAF6F1; --accent:#B4471F; --bad:#B3322B; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#F3EAE2; --muted:#B3A396; --bg:#17110D; --accent:#F0875A; --bad:#EF7A71; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:72px 16px; text-align:center; }
+  .icon { font-size:56px; }
+  h1 { color:var(--accent); font-size:1.7rem; margin:8px 0; }
+  p { color:var(--muted); }
+  .error h1 { color:var(--bad); }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main id="ok">
+  <div class="icon">✅</div>
+  <h1>¡Tu cuenta está confirmada!</h1>
+  <p>Ya puedes volver a la app <strong>Marchante</strong> e iniciar sesión con tu correo y contraseña.</p>
+  <p><a href="terminos.html">Términos y condiciones</a> · <a href="privacidad.html">Aviso de privacidad</a></p>
+</main>
+<main id="error" class="error" hidden>
+  <div class="icon">⚠️</div>
+  <h1>Este enlace ya se usó</h1>
+  <p>Cada enlace de confirmación sirve una sola vez. Si ya lo abriste antes (por ejemplo en tu teléfono), tu cuenta ya quedó confirmada: abre Marchante e inicia sesión con tu correo y contraseña.</p>
+  <p>Si la app todavía te pide confirmar, vuelve a crear la cuenta para recibir un enlace nuevo.</p>
+</main>
+<script>
+  // Supabase manda los errores en el fragmento (#error=...) o en la consulta (?error=...)
+  if (/(^|[#?&])error(_code)?=/.test(location.hash + location.search)) {
+    document.getElementById('ok').hidden = true;
+    document.getElementById('error').hidden = false;
+  }
+  // No dejar la sesión en la dirección
+  if (location.hash) history.replaceState(null, '', location.pathname);
+</script>
+</body>
+</html>
