@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nueva contraseña · Marchante</title>
+<style>
+  :root { --ink:#2A1D16; --muted:#76665B; --bg:#FAF6F1; --card:#fff; --line:#E6DACC; --accent:#B4471F; --bad:#B3322B; --ok:#3F7D3A; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#F3EAE2; --muted:#B3A396; --bg:#17110D; --card:#221A14; --line:#3A2E25; --accent:#F0875A; --bad:#EF7A71; --ok:#7CC273; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--ink);
+         font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding:16px; }
+  .card { background:var(--card); border-radius:20px; padding:28px 22px; width:100%; max-width:420px; border-top:6px solid #B4471F; }
+  .word { font-weight:800; letter-spacing:2px; border:2px solid #E0A526; border-bottom-width:5px; border-radius:6px; display:inline-block; padding:2px 8px; background:#fff; font-size:14px; }
+  h1 { font-size:1.4rem; margin:18px 0 6px; }
+  p { color:var(--muted); margin:0 0 14px; }
+  label { display:block; font-weight:700; font-size:14px; margin:12px 0 5px; }
+  input { width:100%; font-size:16px; padding:12px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { width:100%; margin-top:18px; padding:13px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .msg { margin-top:14px; padding:12px; border-radius:10px; font-size:15px; display:none; }
+  .msg.bad { display:block; background:rgba(200,30,38,.1); color:var(--bad); }
+  .msg.ok { display:block; background:rgba(62,138,34,.12); color:var(--ok); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <span class="word" style="color:#B4471F">MARCHANTE</span>
+
+  <section id="cargando"><h1>Un momento…</h1><p>Estamos revisando tu enlace.</p></section>
+
+  <section id="formulario" class="hidden">
+    <h1>Crea tu nueva contraseña</h1>
+    <p id="cuenta">Escríbela dos veces para confirmarla.</p>
+    <form id="form">
+      <label for="pw1">Nueva contraseña</label>
+      <input id="pw1" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres">
+      <label for="pw2">Repite la nueva contraseña</label>
+      <input id="pw2" type="password" autocomplete="new-password" minlength="6" required>
+      <button id="guardar" type="submit">Guardar contraseña</button>
+    </form>
+  </section>
+
+  <section id="listo" class="hidden">
+    <h1>¡Listo! ✅</h1>
+    <p>Tu contraseña se cambió. Regresa a la app de Marchante e inicia sesión con tu correo y tu nueva contraseña.</p>
+  </section>
+
+  <section id="vencido" class="hidden">
+    <h1>Este enlace ya no sirve</h1>
+    <p id="vencido-texto">El enlace venció o ya se usó. En la app toca “Olvidé mi contraseña” para pedir uno nuevo.</p>
+  </section>
+
+  <div id="msg" class="msg"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  // Proyecto de Supabase de la app (la clave publicable es pública por diseño)
+  const SUPABASE_URL = 'https://irdklngfleemzyxlsykx.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_itN4qdJp1fJFc9Rs2hzqXA_jBLNZDFE';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => ['cargando', 'formulario', 'listo', 'vencido'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  const msg = (text, tipo) => { const m = $('msg'); m.textContent = text || ''; m.className = 'msg ' + (text ? tipo : ''); };
+
+  function params() {
+    const out = {};
+    for (const part of [location.hash.slice(1), location.search.slice(1)]) {
+      for (const [k, v] of new URLSearchParams(part)) out[k] = v;
+    }
+    return out;
+  }
+
+  (async () => {
+    const p = params();
+    // Quitar los datos del enlace de la barra de direcciones
+    history.replaceState(null, '', location.pathname);
+    try {
+      if (p.error_description) throw new Error(p.error_description);
+      if (p.access_token && p.refresh_token) {
+        const { error } = await sb.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token });
+        if (error) throw error;
+      } else if (p.token_hash) {
+        const { error } = await sb.auth.verifyOtp({ token_hash: p.token_hash, type: p.type || 'recovery' });
+        if (error) throw error;
+      } else {
+        throw new Error('sin datos');
+      }
+      const { data } = await sb.auth.getUser();
+      if (data?.user?.email) $('cuenta').textContent = 'Cuenta: ' + data.user.email;
+      show('formulario');
+    } catch (e) {
+      show('vencido');
+    }
+  })();
+
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    msg('');
+    const a = $('pw1').value, b = $('pw2').value;
+    if (a.length < 6) return msg('La contraseña debe tener al menos 6 caracteres.', 'bad');
+    if (a !== b) return msg('Las dos contraseñas no coinciden.', 'bad');
+    $('guardar').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: a });
+    $('guardar').disabled = false;
+    if (error) {
+      const t = /different from the old/i.test(error.message) ? 'La nueva contraseña debe ser distinta a la anterior.' : 'No se pudo guardar: ' + error.message;
+      return msg(t, 'bad');
+    }
+    await sb.auth.signOut().catch(() => {});
+    show('listo');
+  });
+</script>
+</body>
+</html>
